@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: krelinga/krelbot
-          ref: 3df42e8
+          ref: 3df42e810c163bb2e80e4072a22d9a0fe5aa3a6a
           fetch-depth: 0
           persist-credentials: false
           path: krelbot
