@@ -1,0 +1,65 @@
+# Temporary: tests krelbot's proxy with one real review. Not for real use, because
+# everything runs in one job, and only the owner's own code is reviewed here.
+name: krelbot test
+on:
+  pull_request:
+    types: [review_requested]
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  review:
+    if: github.event.requested_reviewer.login == 'krelbot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PROXY: https://krelbot-proxy.krelinga.workers.dev
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+          path: repo
+      - uses: actions/checkout@v7
+        with:
+          repository: krelinga/krelbot
+          ref: 3df42e8
+          fetch-depth: 0
+          persist-credentials: false
+          path: krelbot
+      - run: npm install -g @anthropic-ai/claude-code@2.1.358
+      - name: Review
+        env:
+          DESCRIPTION: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          identity() {
+            curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$1" | jq -r .value
+          }
+          # call PATH AUDIENCE BODY_FILE OUT_FILE : prints the HTTP status.
+          call() {
+            curl -sS -o "$4" -w '%{http_code}' -X POST "$PROXY$1" -H @<(printf 'Authorization: Bearer %s' "$(identity "$2")") -d @"$3"
+          }
+          T=$RUNNER_TEMP; echo '{}' > "$T/empty.json"
+          echo "wrong audience: $(call /v1/sessions something-else "$T/empty.json" "$T/wrong.json") (expected 401)"
+
+          status=$(call /v1/sessions krelbot-proxy "$T/empty.json" "$T/session.json")
+          [ "$status" = 200 ] || { echo "no session: $status $(cat "$T/session.json")"; exit 1; }
+          token=$(jq -r .token "$T/session.json"); echo "::add-mask::$token"
+          commit=$(jq -r .commit "$T/session.json"); base=$(jq -r .base "$T/session.json")
+          echo "session started for $commit against $base"
+          [ "$commit" = "$(git -C repo rev-parse HEAD)" ] || { echo "the PR moved on"; exit 1; }
+
+          printf '%s\n' "$DESCRIPTION" > "$T/description.md"
+          env -u ACTIONS_ID_TOKEN_REQUEST_TOKEN -u ACTIONS_ID_TOKEN_REQUEST_URL \
+            ANTHROPIC_BASE_URL="$PROXY/anthropic" CLAUDE_CODE_OAUTH_TOKEN="$token" \
+            krelbot/review/review.sh repo "$base" "$T/description.md" "$T/out" ||
+            jq -n '{failed: "The review did not finish."}' > "$T/out/review.json"
+          jq . "$T/out/review.json"
+
+          status=$(call /v1/gh/reviews krelbot-proxy "$T/out/review.json" "$T/posted.json")
+          echo "review: $status $(cat "$T/posted.json")"
+          [ "$status" = 200 ] || exit 1
+          jq -e 'has("failed") | not' "$T/out/review.json" > /dev/null
+          echo "second post: $(call /v1/gh/reviews krelbot-proxy "$T/out/review.json" "$T/again.json") (expected 409)"
