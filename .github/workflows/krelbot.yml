@@ -8,4 +8,4 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: krelinga/krelbot/.github/workflows/review.yml@milestone-4-workflow
+    uses: krelinga/krelbot/.github/workflows/review.yml@v1-test
