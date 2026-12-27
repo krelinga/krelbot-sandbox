@@ -1,0 +1,11 @@
+name: Krelbot review
+on:
+  pull_request:
+    types: [review_requested]
+jobs:
+  review:
+    if: github.event.requested_reviewer.login == 'krelbot'
+    permissions:
+      contents: read
+      id-token: write
+    uses: krelinga/krelbot/.github/workflows/review.yml@milestone-4-workflow

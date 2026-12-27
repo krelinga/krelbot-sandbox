@@ -1,0 +1,6 @@
+{
+  "name": "Sandbox",
+  "image": "mcr.microsoft.com/devcontainers/base:noble",
+  "features": { "ghcr.io/devcontainers/features/node:1": { "version": "lts" } },
+  "postCreateCommand": "npm ci"
+}
