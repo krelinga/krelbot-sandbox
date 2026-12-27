@@ -15,3 +15,8 @@ export function isExpired(start, now = Date.now()) {
 export function timeLeft(start, now = Date.now()) {
   return Math.max(0, sessionEnd(start) - now);
 }
+
+// The same in minutes, rounded up, so that 0 means that the session has ended.
+export function minutesLeft(start, now = Date.now()) {
+  return Math.ceil(timeLeft(start, now) / 60_000);
+}
