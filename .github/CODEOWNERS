@@ -1,0 +1,6 @@
+# Changes to these files can affect how krelbot reviews them, so its approval is not enough.
+/.github/ @krelinga
+/.devcontainer/ @krelinga
+/.devcontainer.json @krelinga
+/CODEOWNERS @krelinga
+/docs/CODEOWNERS @krelinga
