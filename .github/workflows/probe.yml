@@ -1,0 +1,19 @@
+# Temporary: what does each event get, for a pull request from a fork?
+name: Fork event probe
+on:
+  pull_request:
+    types: [synchronize]
+  pull_request_review:
+    types: [submitted]
+permissions:
+  contents: write
+  id-token: write
+  packages: write
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - run: |
+          echo "RESULT event $GITHUB_EVENT_NAME actor $GITHUB_ACTOR ref $GITHUB_REF"
+          [[ -n ${ACTIONS_ID_TOKEN_REQUEST_URL-} ]] && echo 'RESULT identity available' || echo 'RESULT identity not available'
