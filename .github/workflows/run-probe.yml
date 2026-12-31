@@ -1,0 +1,40 @@
+# Temporary, for https://github.com/krelinga/krelbot/pull/30: what can a job prove about
+# its run without an identity token? It prints no token.
+name: Run probe
+on:
+  pull_request:
+  pull_request_review:
+    types: [submitted]
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+  id-token: write
+  packages: write
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - id: code
+        run: |
+          code=krelbot-$(openssl rand -hex 16)
+          echo "code=$code" >>"$GITHUB_OUTPUT"
+          echo "$code" >code.txt
+          echo "RESULT event $GITHUB_EVENT_NAME actor $GITHUB_ACTOR ref $GITHUB_REF"
+          [[ -n ${ACTIONS_ID_TOKEN_REQUEST_URL-} ]] && echo 'RESULT identity available' || echo 'RESULT identity not available'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.code.outputs.code }}
+          path: code.txt
+          retention-days: 1
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          CODE: ${{ steps.code.outputs.code }}
+        run: |
+          show() { echo "RESULT $1: $(gh api "$2" --jq "$3" 2>&1 | tr '\n' ' ')"; }
+          show 'token covers' installation/repositories '{total_count, names: [.repositories[].full_name]}'
+          show 'run' "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" '{id, run_attempt, status, event, path, head_sha, head: .head_repository.full_name, actor: .actor.login}'
+          show 'artifacts of this run, while it runs' "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" '[.artifacts[] | {name, run: .workflow_run.id}]'
+          show 'search by name' "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$CODE" '[.artifacts[] | {name, run: .workflow_run.id, head_repository_id: .workflow_run.head_repository_id}]'
+          echo "RESULT expected $CODE in run $GITHUB_RUN_ID"
