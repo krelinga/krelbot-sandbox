@@ -1,0 +1,9 @@
+# Temporary: tests that the authors' app may change workflows in the fork.
+name: App test
+on: workflow_dispatch
+permissions: {}
+jobs:
+  nothing:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: 'true'
