@@ -14,4 +14,6 @@ test("a session expires at its end", () => {
 test("counts the full hours that are left", () => {
   assert.equal(hoursLeft(0, 0), 12);
   assert.equal(hoursLeft(0, 1), 11);
+  assert.equal(hoursLeft(0, sessionEnd(0)), 0);
+  assert.equal(hoursLeft(0, sessionEnd(0) + 1), 0);
 });

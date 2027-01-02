@@ -13,5 +13,5 @@ export function isExpired(start, now = Date.now()) {
 
 // The full hours until the session ends, for display. 0 once it has expired.
 export function hoursLeft(start, now = Date.now()) {
-  return Math.floor((sessionEnd(start) - now) / ms("1 hour"));
+  return Math.max(0, Math.floor((sessionEnd(start) - now) / ms("1 hour")));
 }
