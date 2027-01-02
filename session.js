@@ -1,6 +1,6 @@
 import ms from "ms";
 
-const LIFETIME = "12 hours";
+const LIFETIME = "30 days";
 
 // When a session that starts at the given time (in milliseconds) ends.
 export function sessionEnd(start) {
