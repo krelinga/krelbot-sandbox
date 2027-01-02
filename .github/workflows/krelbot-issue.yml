@@ -1,0 +1,22 @@
+# Assigning an issue to krelbot starts work on it. See https://github.com/krelinga/krelbot.
+# This repository tries changes first, so it uses the tag "next".
+name: Krelbot issue
+on:
+  issues:
+    types: [assigned]
+  pull_request_review:
+    types: [submitted]
+jobs:
+  work:
+    # The proxy checks all of this again.
+    if: >-
+      github.actor == 'krelinga' && (github.event.assignee.login == 'krelbot' ||
+      (github.event.pull_request.user.login == 'krelbot' &&
+      github.event.review.state != 'approved'))
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      checks: read
+      actions: read
+    uses: krelinga/krelbot/.github/workflows/issue.yml@next
