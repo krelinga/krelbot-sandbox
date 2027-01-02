@@ -10,3 +10,8 @@ export function sessionEnd(start) {
 export function isExpired(start, now = Date.now()) {
   return now >= sessionEnd(start);
 }
+
+// How many milliseconds a session has left. Never negative.
+export function timeLeft(start, now = Date.now()) {
+  return Math.max(0, sessionEnd(start) - now);
+}
